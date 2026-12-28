@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import Dashboard from "./pages/Dashboard";
+import Invoices from "./pages/Invoices";
 
 function Placeholder({ title }: { title: string }) {
   return (
@@ -20,7 +21,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/unit-economics" element={<Placeholder title="Unit Economics" />} />
-            <Route path="/invoices" element={<Placeholder title="Invoices" />} />
+            <Route path="/invoices" element={<Invoices />} />
             <Route path="/contracts" element={<Placeholder title="Contracts" />} />
             <Route path="/boards" element={<Placeholder title="Board Register" />} />
             <Route path="/bills" element={<Placeholder title="Bills" />} />
