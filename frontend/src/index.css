@@ -1,7 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #7358D1;
-  --color-paper: #F4EFE6;
+  --color-brand: #6D5DF6;
+  --color-brand-light: #EEEBFF;
+  --color-pink: #E85D9E;
+  --color-orange: #F59E4C;
+  --color-yellow: #F6C453;
+  --color-teal: #2BB3A3;
+  --color-paper: #F6F6F8;
   --color-ink: #15181C;
+  --color-muted: #8A8F98;
+  --color-border: #ECECF1;
+}
+
+body {
+  background-color: #F6F6F8;
+  color: #15181C;
+  font-family: Inter, system-ui, sans-serif;
 }
