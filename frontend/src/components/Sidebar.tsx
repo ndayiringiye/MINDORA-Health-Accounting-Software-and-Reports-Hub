@@ -1,78 +1,66 @@
 import { NavLink } from "react-router-dom";
 
-const menu = [
-  { section: "Overview", items: [
-    { label: "Dashboard", path: "/" },
-    { label: "Unit Economics", path: "/unit-economics" },
-  ]},
-  { section: "Sales", items: [
-    { label: "Invoices", path: "/invoices" },
-    { label: "Contracts", path: "/contracts" },
-    { label: "Board Register", path: "/boards" },
-  ]},
-  { section: "Purchases", items: [
-    { label: "Bills", path: "/bills" },
-  ]},
-  { section: "Banking", items: [
-    { label: "Banking", path: "/banking" },
-  ]},
-  { section: "Records", items: [
-    { label: "Contacts", path: "/contacts" },
-    { label: "Items", path: "/items" },
-  ]},
-  { section: "Accounting", items: [
-    { label: "Accounting", path: "/accounting" },
-  ]},
-  { section: "Reports", items: [
-    { label: "All Reports", path: "/reports" },
-  ]},
+const links = [
+  { label: "Dashboard", path: "/" },
+  { label: "Invoices", path: "/invoices" },
+  { label: "Contacts", path: "/contacts" },
+  { label: "Contracts", path: "/contracts" },
+  { label: "Board Register", path: "/boards" },
+  { label: "Bills", path: "/bills" },
+  { label: "Banking", path: "/banking" },
+  { label: "Items", path: "/items" },
+  { label: "Accounting", path: "/accounting" },
+  { label: "Reports", path: "/reports" },
+  { label: "Unit Economics", path: "/unit-economics" },
 ];
 
 export default function Sidebar() {
   return (
-    <aside className="flex min-h-screen w-64 shrink-0 flex-col bg-white px-5 py-7 text-ink">
-      <div className="mb-10 flex items-center gap-3 px-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">
-          M
+    <aside className="flex min-h-screen w-64 shrink-0 flex-col bg-[#111827] px-4 py-6 text-white">
+      <div className="flex items-center gap-3 px-2">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#6D5DF6] text-2xl font-bold">
+          +
         </div>
         <div>
-          <p className="text-lg font-bold leading-none">MINDORA</p>
-          <p className="mt-1 text-xs text-muted">Health Accounting</p>
+          <p className="text-lg font-bold leading-tight">MINDORA Health</p>
+          <p className="text-xs leading-tight text-white/60">
+            Internal Accounting System
+          </p>
         </div>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto">
-        {menu.map((group) => (
-          <div key={group.section}>
-            <p className="mb-2 px-3 text- font-bold uppercase tracking-widest text-muted">
-              {group.section}
-            </p>
-            <div className="space-y-1">
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  className={({ isActive }) =>
-                    `block rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                      isActive
-                        ? "bg-brand-light text-brand"
-                        : "text-ink/70 hover:bg-paper hover:text-ink"
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          </div>
+      <nav className="mt-10 flex-1 space-y-1">
+        {links.map((link) => (
+          <NavLink
+            key={link.path}
+            to={link.path}
+            end={link.path === "/"}
+            className={({ isActive }) =>
+              `block rounded-xl px-4 py-3 text-sm font-medium transition hover:bg-white/10 hover:text-white ${
+                isActive ? "bg-[#6D5DF6] text-white" : "text-white/70"
+              }`
+            }
+          >
+            {link.label}
+          </NavLink>
         ))}
       </nav>
 
-      <p className="px-3 pt-6 text-xs text-muted">
-        MINDORA Health
-        <br />
-        2026 - 2030
-      </p>
+      <div className="border-t border-white/10 pt-5">
+        <div className="flex items-center gap-3 px-2">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#6D5DF6] text-sm font-bold">
+            NF
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Niyonkuru Frank</p>
+            <p className="text-xs text-white/60">Developer Intern</p>
+          </div>
+        </div>
+
+        <button className="mt-5 w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white">
+          Logout
+        </button>
+      </div>
     </aside>
   );
 }
