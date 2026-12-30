@@ -1,0 +1,355 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  admin
+  accountant
+  sales
+  viewer
+}
+
+enum NumberSequenceType {
+  invoice
+  bill
+  journal
+  payment
+}
+
+model Role {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        RoleName @unique
+  permissions Json
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String
+  email         String         @unique
+  passwordHash  String         @map("password_hash")
+  roleId        String         @map("role_id") @db.Uuid
+  isActive      Boolean        @default(true) @map("is_active")
+  role          Role           @relation(fields: [roleId], references: [id])
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model CompanySetting {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  legalName       String   @map("legal_name")
+  tin             String
+  address         String
+  currency        String
+  fiscalYearStart DateTime @map("fiscal_year_start") @db.Date
+
+  @@map("company_settings")
+}
+
+model NumberSequence {
+  id         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type       NumberSequenceType @unique
+  prefix     String
+  nextNumber Int                @map("next_number")
+
+  @@map("number_sequences")
+}
+
+model AuditLog {
+  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId   String? @map("user_id") @db.Uuid
+  action   String
+  entity   String
+  entityId String  @map("entity_id")
+  before   Json?
+  after    Json?
+  user     User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+model Attachment {
+  id       String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entity   String
+  entityId String @map("entity_id")
+  fileUrl  String @map("file_url")
+
+  @@map("attachments")
+}
+
+enum AccountType {
+  asset
+  liability
+  equity
+  revenue
+  expense
+}
+
+enum CashFlowCategory {
+  operating
+  investing
+  financing
+}
+
+model Account {
+  id               String            @id @default(uuid())
+  code             String            @unique
+  name             String
+  type             AccountType
+  subtype          String?
+  cashFlowCategory CashFlowCategory? @map("cash_flow_category")
+  parentId         String?           @map("parent_id")
+  parent           Account?          @relation("AccountTree", fields: [parentId], references: [id])
+  children         Account[]         @relation("AccountTree")
+  isSystem         Boolean           @default(false) @map("is_system")
+  isActive         Boolean           @default(true) @map("is_active")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  createdBy        String?           @map("created_by")
+
+  journalLines   JournalLine[]
+  incomeItems    Item[]        @relation("ItemIncomeAccount")
+  expenseItems   Item[]        @relation("ItemExpenseAccount")
+  inventoryItems Item[]        @relation("ItemInventoryAccount")
+
+  @@map("accounts")
+}
+
+enum JournalStatus {
+  draft
+  posted
+  reversed
+}
+
+model Segment {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String        @unique
+  name      String
+  isActive  Boolean       @default(true) @map("is_active")
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  createdBy String?       @map("created_by") @db.Uuid
+  lines     JournalLine[]
+
+  @@map("segments")
+}
+
+model JournalEntry {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number       String        @unique
+  date         DateTime      @db.Date
+  memo         String?
+  status       JournalStatus @default(draft)
+  sourceType   String?       @map("source_type")
+  sourceId     String?       @map("source_id")
+  reversalOfId String?       @unique @map("reversal_of_id") @db.Uuid
+  postedAt     DateTime?     @map("posted_at") @db.Timestamptz(6)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  createdBy    String?       @map("created_by") @db.Uuid
+  reversalOf   JournalEntry? @relation("Reversal", fields: [reversalOfId], references: [id])
+  reversedBy   JournalEntry? @relation("Reversal")
+  lines        JournalLine[]
+
+  @@index([status, date])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entryId    String       @map("entry_id") @db.Uuid
+  accountId  String       @map("account_id")
+  debit      BigInt       @default(0)
+  credit     BigInt       @default(0)
+  contactId  String?      @map("contact_id") @db.Uuid
+  segmentId  String?      @map("segment_id") @db.Uuid
+  contractId String?      @map("contract_id") @db.Uuid
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  createdBy  String?      @map("created_by") @db.Uuid
+  entry      JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account    Account      @relation(fields: [accountId], references: [id])
+  segment    Segment?     @relation(fields: [segmentId], references: [id])
+
+  @@index([entryId])
+  @@index([accountId])
+  @@map("journal_lines")
+}
+enum PeriodStatus {
+  open
+  closed
+}
+
+model AccountingPeriod {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  startDate DateTime     @unique @map("start_date") @db.Date
+  endDate   DateTime     @unique @map("end_date") @db.Date
+  status    PeriodStatus @default(open)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  createdBy String?      @map("created_by") @db.Uuid
+  closeRequestedAt DateTime? @map("close_requested_at") @db.Timestamptz(6)
+  closeRequestedBy String?   @map("close_requested_by") @db.Uuid
+
+  @@map("accounting_periods")
+}
+
+enum ContactType {
+  corporate
+  university
+  school
+  ngo
+  hospital
+  government
+  supplier
+}
+
+enum OrganizationSize {
+  small
+  large
+}
+
+enum ItemType {
+  good
+  service
+  package
+}
+
+enum BillingUnit {
+  unit
+  day
+  participant_day
+  participant_year
+  year
+}
+
+enum PackageComponentType {
+  app
+  training
+  board
+}
+
+model Contact {
+  id         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  type       ContactType
+  orgSize    OrganizationSize? @map("org_size")
+  tin        String?
+  email      String?
+  phone      String?
+  isCustomer Boolean           @default(false) @map("is_customer")
+  isSupplier Boolean           @default(false) @map("is_supplier")
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+  createdBy  String?           @map("created_by") @db.Uuid
+
+  @@index([type])
+  @@map("contacts")
+}
+
+model Item {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sku                String   @unique
+  name               String
+  type               ItemType
+  segmentId          String?  @map("segment_id") @db.Uuid
+  incomeAccountId    String?  @map("income_account_id")
+  expenseAccountId   String?  @map("expense_account_id")
+  inventoryAccountId String?  @map("inventory_account_id")
+  reorderLevel       Int      @default(0) @map("reorder_level")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  createdBy          String?  @map("created_by") @db.Uuid
+
+  incomeAccount     Account?           @relation("ItemIncomeAccount", fields: [incomeAccountId], references: [id])
+  expenseAccount    Account?           @relation("ItemExpenseAccount", fields: [expenseAccountId], references: [id])
+  inventoryAccount  Account?           @relation("ItemInventoryAccount", fields: [inventoryAccountId], references: [id])
+  priceRules        PriceRule[]
+  packageComponents PackageComponent[]
+
+  @@index([type])
+  @@map("items")
+}
+
+model PriceRule {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId       String           @map("item_id") @db.Uuid
+  orgSize      OrganizationSize @map("org_size")
+  billingUnit  BillingUnit      @map("billing_unit")
+  minPrice     BigInt           @map("min_price")
+  maxPrice     BigInt           @map("max_price")
+  defaultPrice BigInt           @map("default_price")
+  validFrom    DateTime         @map("valid_from") @db.Date
+  validTo      DateTime?        @map("valid_to") @db.Date
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  createdBy    String?          @map("created_by") @db.Uuid
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, orgSize, billingUnit, validFrom])
+  @@index([itemId, orgSize, validFrom])
+  @@map("price_rules")
+}
+
+model PackageComponent {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  packageItemId       String               @map("package_item_id") @db.Uuid
+  component           PackageComponentType
+  quantity            Int
+  revenueSharePercent Decimal              @map("revenue_share_percent") @db.Decimal(5, 2)
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  createdBy           String?              @map("created_by") @db.Uuid
+
+  packageItem Item @relation(fields: [packageItemId], references: [id], onDelete: Cascade)
+
+  @@unique([packageItemId, component])
+  @@map("package_components")
+}
+
+model TaxRate {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  type      String
+  percent   Decimal  @db.Decimal(5, 2)
+  validFrom DateTime @map("valid_from") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdBy String?  @map("created_by") @db.Uuid
+
+  @@map("tax_rates")
+}
+
+model WhtType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  percent   Decimal  @db.Decimal(5, 2)
+  appliesTo String   @map("applies_to")
+  validFrom DateTime @map("valid_from") @db.Date
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  createdBy String?  @map("created_by") @db.Uuid
+
+  @@map("wht_types")
+}
