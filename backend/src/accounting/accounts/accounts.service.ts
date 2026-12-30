@@ -27,14 +27,18 @@ export class AccountsService {
     return this.prisma.account.update({ where: { id }, data: dto });
   }
   // Plan rule: delete an unused account; archive it if it is in use.
-  // Task 6 must also count journal lines as "in use".
   async archive(id: string) {
     const account = await this.findOne(id);
     if (account.isSystem) {
       throw new BadRequestException('A system account cannot be deleted or archived');
     }
-    const children = await this.prisma.account.count({ where: { parentId: id } });
-    if (children > 0) return this.update(id, { isActive: false });
+    const used =
+      (await this.prisma.account.count({ where: { parentId: id } })) +
+      (await this.prisma.journalLine.count({ where: { accountId: id } })) +
+      (await this.prisma.item.count({
+        where: { OR: [{ incomeAccountId: id }, { expenseAccountId: id }, { inventoryAccountId: id }] },
+      }));
+    if (used > 0) return this.update(id, { isActive: false });
     return this.prisma.account.delete({ where: { id } });
   }
   private async checkParent(id: string, parentId: string) {
